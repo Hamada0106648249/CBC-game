@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CBC Quest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#0f172a;
+      --ink:#e6e9ef;
+      --muted:#96a0b5;
+      --line:#1f2a44;
+      --accent:#38bdf8; /* sky-400 */
+      --accent2:#a78bfa; /* violet-400 */
+      --ok:#34d399; /* emerald-400 */
+      --warn:#f59e0b; /* amber-500 */
+      --bad:#f43f5e; /* rose-500 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);background:radial-gradient(1200px 800px at 20% -10%, #12203a 0%, #0b1020 60%, #070b16 100%)}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    header{display:flex;align-items:center;gap:14px;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:42px;height:42px;border-radius:12px;background:conic-gradient(from 180deg,var(--accent),var(--accent2));box-shadow:0 0 30px #38bdf833;position:relative}
+    .logo::after{content:"";position:absolute;inset:6px;border-radius:10px;background:#0b1020}
+    h1{font-size:clamp(22px,3vw,36px);margin:0;font-weight:800;letter-spacing:0.3px}
+    .pill{padding:6px 10px;border-radius:999px;background:#0b1020;border:1px solid var(--line);color:var(--muted);font-size:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:linear-gradient(180deg,#0b1020,#0b1020f5),radial-gradient(800px 400px at 100% -60%,#38bdf812,transparent 60%);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 10px 30px #00000040;backdrop-filter:blur(4px)}
+    .card h3{margin:0 0 8px 0;font-size:18px}
+    .btn{appearance:none;border:none;cursor:pointer;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#04101a;font-weight:800;padding:12px 16px;border-radius:14px;box-shadow:0 10px 25px #38bdf833;transition:transform .08s ease,box-shadow .2s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{background:#0b1020;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+    .btn.ghost{background:transparent;color:var(--muted);border:1px dashed #243041}
+    .view{display:none}
+    .view.active{display:block}
+    .question{font-size:18px;margin:8px 0 12px}
+    .options{display:grid;gap:10px}
+    .option{padding:12px;border-radius:12px;background:#0c1627;border:1px solid var(--line);cursor:pointer;color:var(--ink);font-weight:600}
+    .option:hover{border-color:#334155}
+    .option:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    .option:disabled{opacity:1;cursor:default}
+    .option.correct{border-color:#065f46;background:#04251f;color:#e7f7ef}
+    .option.wrong{border-color:#7f1d1d;background:#220611;color:#ffe7eb}
+    .drag-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .drags,.drops{display:grid;gap:10px}
+    .chip{display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:999px;background:#0c1627;border:1px solid var(--line);color:var(--ink)}
+    .drop{min-height:44px;display:flex;align-items:center;padding:8px 12px;border-radius:12px;border:1px dashed #334155;background:#0b1020}
+    .sim{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+    .gauge{height:16px;border-radius:999px;background:#0b1020;border:1px solid var(--line);overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--ok));width:0%}
+    .meter{font-feature-settings:"tnum" on,"lnum" on;font-variant-numeric:tabular-nums}
+    .kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#0b1020;border:1px solid var(--line);padding:2px 6px;border-radius:6px}
+    footer{margin-top:18px;color:var(--muted);font-size:12px}
+    dialog{background:#0b1020;border:1px solid var(--line);border-radius:16px;color:var(--ink);padding:16px;max-width:620px}
+    @media (max-width: 880px){.sim{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand" aria-label="CBC Quest">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>CBC Quest</h1>
+          <div class="pill">Learn · Interpret · Simulate · Master</div>
+        </div>
+      </div>
+      <div>
+        <button class="btn" id="playBtn" title="Start Quiz (P)">Play</button>
+        <button class="btn secondary" id="howBtn" title="How to Play (H)">How to play</button>
+      </div>
+    </header>
+
+    <!-- Home View -->
+    <section id="home" class="view active" aria-live="polite">
+      <div class="grid" role="list">
+        <div class="card" role="listitem">
+          <h3>Explore</h3>
+          <p>Concise cards on blood composition, CBC parameters (RBC, Hb, HCT, MCV, MCH, MCHC, RDW, WBC diff., PLT), and anemia morphologies.</p>
+          <button class="btn" data-go="learn">Enter Learn Mode</button>
+        </div>
+        <div class="card" role="listitem">
+          <h3>Quiz Arena</h3>
+          <p>15 focused questions on normal ranges, interpretation, and pitfalls. Streak-based scoring and local best.</p>
+          <button class="btn" data-go="quiz">Start Quiz</button>
+        </div>
+        <div class="card" role="listitem">
+          <h3>Match & Sort</h3>
+          <p>Drag each parameter to the correct definition and normal range category.</p>
+          <button class="btn" data-go="match">Play Match</button>
+        </div>
+        <div class="card" role="listitem">
+          <h3>Case Lab</h3>
+          <p>Interactively adjust patient values to classify anemia (microcytic, normocytic, macrocytic) and propose likely etiologies.</p>
+          <button class="btn" data-go="lab">Open Lab</button>
+        </div>
+      </div>
+      <footer>
+        <p>Educational game adapted from pharmacy CBC laboratory slides and classic hematology references. No tracking; saves locally.</p>
+      </footer>
+    </section>
+
+    <!-- Learn View -->
+    <section id="learn" class="view" aria-labelledby="learn-h">
+      <div class="card">
+        <h2 id="learn-h">Key Cards</h2>
+        <div id="cards" class="grid" aria-live="polite"></div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn secondary" data-go="home">Back</button>
+          <button class="btn" data-go="quiz">Challenge Me</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz View -->
+    <section id="quiz" class="view" aria-labelledby="quiz-h">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <h2 id="quiz-h">Quiz Arena</h2>
+          <div class="pill" id="score">Score: 0</div>
+        </div>
+        <div id="qwrap">
+          <div class="question" id="question"></div>
+          <div class="options" id="options"></div>
+          <div style="display:flex; gap:10px; margin-top:12px">
+            <button class="btn secondary" id="nextBtn" disabled>Next</button>
+            <button class="btn ghost" data-go="home">Exit</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Match View -->
+    <section id="match" class="view" aria-labelledby="match-h">
+      <div class="card">
+        <h2 id="match-h">Match & Sort</h2>
+        <div class="drag-grid">
+          <div class="drags" id="dragList" aria-label="Parameters"></div>
+          <div class="drops" id="dropList" aria-label="Definitions"></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn secondary" data-go="home">Back</button>
+          <button class="btn" id="resetMatch">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lab View -->
+    <section id="lab" class="view" aria-labelledby="lab-h">
+      <div class="card">
+        <h2 id="lab-h">Case Lab <span class="pill">Classify & Explain</span></h2>
+        <div class="sim">
+          <div>
+            <p><strong>Goal.</strong> Adjust patient parameters and let the classifier suggest morphology and likely etiologies. Use it to mirror the slides' three cases.</p>
+            <div style="display:grid;gap:10px">
+              <label>Sex: 
+                <select id="sex">
+                  <option value="F">Female</option>
+                  <option value="M">Male</option>
+                </select>
+              </label>
+              <label>Hb (g/dL): <span class="meter" id="hbVal">12.0</span>
+                <input type="range" id="hb" min="5" max="20" step="0.1" value="12"/>
+              </label>
+              <label>HCT (%): <span class="meter" id="hctVal">37</span>
+                <input type="range" id="hct" min="20" max="60" step="1" value="37"/>
+              </label>
+              <label>MCV (fL): <span class="meter" id="mcvVal">90</span>
+                <input type="range" id="mcv" min="60" max="120" step="1" value="90"/>
+              </label>
+              <label>MCH (pg): <span class="meter" id="mchVal">30</span>
+                <input type="range" id="mch" min="20" max="45" step="0.5" value="30"/>
+              </label>
+              <label>RDW (%): <span class="meter" id="rdwVal">13</span>
+                <input type="range" id="rdw" min="8" max="25" step="0.1" value="13"/>
+              </label>
+              <div class="gauge" aria-label="Anemia index"><div id="bar" class="bar"></div></div>
+              <div class="meter" id="summary">—</div>
+              <div>
+                <button class="btn" id="suggest">Suggest Dx</button>
+                <button class="btn secondary" id="preset1">Case 1</button>
+                <button class="btn secondary" id="preset2">Case 2</button>
+                <button class="btn secondary" id="preset3">Case 3</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="min-height:220px">
+              <h3>Interpretation Log</h3>
+              <ul id="log" aria-live="polite"></ul>
+            </div>
+            <div class="card">
+              <h3>Rules (course)</h3>
+              <ul>
+                <li><strong>Anemia thresholds:</strong> Hb &lt;13 g/dL (M), &lt;12 g/dL (F).</li>
+                <li><strong>MCV bands:</strong> Microcytic (&lt;80), Normocytic (80–100), Macrocytic (&gt;100).</li>
+                <li>Integrate MCH/MCHC and RDW patterns (e.g., ↑RDW common in IDA).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn secondary" data-go="home">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="about">
+      <h3>About & Credits</h3>
+      <p>Transforms Complete Blood Count (CBC) lab content into interactive gameplay: explore, practice, match, and simulate classification decisions. Built as a single HTML file for easy deployment.</p>
+      <ul>
+        <li>Design & code: single‑file HTML/CSS/JS (GitHub Pages‑ready).</li>
+        <li>Accessibility: keyboard focus, ARIA labels, high‑contrast palette.</li>
+        <li>Privacy: no tracking; progress saved locally.</li>
+      </ul>
+      <form method="dialog"><button class="btn">Close</button></form>
+    </dialog>
+  </div>
+
+  <script>
+    /* ====== Data from slides → Cards, Quiz, Match ====== */
+    const learnCards = [
+      {title:'Blood composition', text:'Plasma ~55% (90% water + proteins incl. albumin, globulins, clotting factors); Formed elements ~45% RBCs; WBCs & platelets ~<1%.', ref:'Overview'},
+      {title:'RBCs', text:'Carry hemoglobin; lifespan ~120 days; produced in bone marrow; cleared in spleen/liver.', ref:'Basics'},
+      {title:'WBCs', text:'Defense cells. Granulocytes: neutrophils, eosinophils, basophils. Agranulocytes: lymphocytes (B/T/NK), monocytes → macrophages.', ref:'Differential'},
+      {title:'Platelets', text:'~1% of blood volume; crucial for hemostasis and clot formation.', ref:'Thrombocytes'},
+      {title:'CBC components – RBC group', text:'RBC count, Hemoglobin (Hb), Hematocrit (HCT), MCV, MCH, MCHC, RDW.', ref:'Panel'},
+      {title:'CBC components – WBC/PLT', text:'WBC count & differential (neutrophils, eosinophils, basophils, lymphocytes, monocytes); Platelet count.', ref:'Panel'},
+      {title:'Normal ranges (adult)', text:'Hb: M 13–18, F 11.5–16.5 g/dL · HCT: M 40–54%, F 37–47% · MCV 80–100 fL · MCH 27–31 pg · MCHC 32–36 g/dL · RDW 10–15%.', ref:'Ranges'},
+      {title:'Anemia (definition)', text:'↓RBC and/or ↓Hb and/or ↓HCT → impaired oxygen delivery. WHO anemia indicator: Hb <13 (M), <12 (F).', ref:'Definition'},
+      {title:'Morphology classes', text:'Microcytic (MCV<80), Normocytic (80–100), Macrocytic (>100); consider MCH/MCHC for chromia.', ref:'MCV bands'},
+      {title:'Etiology patterns', text:'Microcytic: iron deficiency, thalassemia; Normocytic: acute blood loss, CKD, ACD; Macrocytic: B12/folate deficiency (megaloblastic).', ref:'Patterns'}
+    ];
+
+    const quiz = [
+      {q:'Which component makes up ~55% of blood by volume?', choices:['RBCs','Plasma','WBCs','Platelets'], answer:1},
+      {q:'Adult male Hb reference range is roughly…', choices:['9–12 g/dL','11.5–16.5 g/dL','13–18 g/dL','18–22 g/dL'], answer:2},
+      {q:'MCV primarily reflects…', choices:['Hemoglobin weight per cell','Average RBC size','Plasma protein concentration','WBC granules'], answer:1},
+      {q:'MCV=74 fL suggests…', choices:['Normocytic indices','Macrocytosis','Microcytosis','Polycythemia'], answer:2},
+      {q:'MCHC represents…', choices:['Hb concentration within packed RBCs','Total body iron','Serum ferritin','Retic count'], answer:0},
+      {q:'RDW indicates…', choices:['RBC size variability','WBC differential','Platelet function','Serum viscosity'], answer:0},
+      {q:'Anemia is most directly indicated by low…', choices:['Hb and/or HCT','Serum sodium','MCV only','ALT'], answer:0},
+      {q:'Microcytic, hypochromic anemia is most consistent with…', choices:['Iron deficiency','B12 deficiency','Aplastic anemia','Acute blood loss'], answer:0},
+      {q:'Macrocytic, normochromic anemia often indicates…', choices:['Thalassemia','B12/folate deficiency','Dehydration','Hemoglobinopathy with low MCHC'], answer:1},
+      {q:'In CKD, anemia is often…', choices:['Macrocytic','Normocytic normochromic','Microcytic hypochromic','Hemolytic with ↑MCHC'], answer:1},
+      {q:'Female anemia threshold by WHO is Hb <…', choices:['10 g/dL','11 g/dL','12 g/dL','13 g/dL'], answer:2},
+      {q:'Estimated HCT can be approximated as…', choices:['HCT≈Hb×2','HCT≈Hb×3','HCT≈Hb×4','HCT≈Hb×0.5'], answer:1},
+      {q:'Neutrophils are typically the…', choices:['Rarest leukocyte','First responders to infection','Major antibody producers','Precursors of platelets'], answer:1},
+      {q:'Which parameter is in pg/cell?', choices:['MCV','MCH','MCHC','RDW'], answer:1},
+      {q:'A high RDW commonly accompanies…', choices:['IDA','B12 deficiency','Both may show ↑RDW','Neither shows ↑RDW'], answer:2}
+    ];
+
+    const matches = [
+      { term:'RBC count', def:'Number of erythrocytes per liter of blood' },
+      { term:'Hb', def:'Hemoglobin mass per deciliter of whole blood' },
+      { term:'HCT', def:'Percentage of RBCs in total blood volume' },
+      { term:'MCV', def:'Average size of RBCs (fL)' },
+      { term:'MCH', def:'Average Hb weight per RBC (pg)' },
+      { term:'MCHC', def:'Average Hb concentration in packed RBCs (g/dL)' },
+      { term:'RDW', def:'Variation in RBC size' },
+      { term:'Neutrophils', def:'Most common granulocyte; first responders' },
+      { term:'Platelets', def:'Thrombocytes; primary hemostasis' }
+    ];
+
+    /* ====== Router ====== */
+    const views=['home','learn','quiz','match','lab'];
+    const $=(q)=>document.querySelector(q);
+    const $$=(q)=>document.querySelectorAll(q);
+    function go(id){
+      views.forEach(v=>{const el=$(`#${v}`); if(el) el.classList.toggle('active', v===id)})
+      if(id==='quiz') startQuiz();
+      if(id==='match') initMatch();
+      if(id==='learn') renderCards();
+    }
+    $$('[data-go]').forEach(b=>b.addEventListener('click', e=>go(e.currentTarget.dataset.go)));
+    $('#playBtn').addEventListener('click', ()=>go('quiz'));
+    $('#howBtn').addEventListener('click', ()=>$('#about').showModal());
+    document.addEventListener('keydown', (e)=>{
+      if(e.key.toLowerCase()==='p') go('quiz');
+      if(e.key.toLowerCase()==='h') $('#about').showModal();
+      if(e.key==='Escape'){const d=document.querySelector('dialog[open]'); if(d) d.close();}
+    });
+
+    /* ====== Learn ====== */
+    function renderCards(){
+      const wrap=$('#cards'); wrap.innerHTML='';
+      learnCards.forEach(c=>{const div=document.createElement('div'); div.className='card'; div.innerHTML=`<h3>${c.title}</h3><p>${c.text}</p><div class="pill">${c.ref}</div>`; wrap.appendChild(div);});
+    }
+
+    /* ====== Quiz ====== */
+    let qi=0, score=0, streak=0;
+    function startQuiz(){ qi=0; score=0; streak=0; $('#score').textContent='Score: 0'; renderQ(); $('#nextBtn').disabled=true; }
+    function renderQ(){ const item=quiz[qi]; $('#question').textContent=`Q${qi+1}/${quiz.length}: ${item.q}`; const opt=$('#options'); opt.innerHTML=''; item.choices.forEach((txt,i)=>{ const btn=document.createElement('button'); btn.className='option'; btn.textContent=txt; btn.setAttribute('aria-label',`Option ${i+1}`); btn.onclick=()=>select(i,btn); opt.appendChild(btn); }); }
+    function select(idx, el){ const item=quiz[qi]; const all=$$('#options .option'); all.forEach(b=>b.disabled=true); if(idx===item.answer){ el.classList.add('correct'); streak++; let add=10+Math.min(streak*2,10); score+=add; } else { el.classList.add('wrong'); streak=0; all[item.answer].classList.add('correct'); } $('#score').textContent=`Score: ${score}`; $('#nextBtn').disabled=false; }
+    $('#nextBtn').addEventListener('click', ()=>{ qi++; if(qi>=quiz.length){ const best=Math.max(score, +(localStorage.getItem('cbc_best')||0)); localStorage.setItem('cbc_best', best); const d=document.createElement('dialog'); d.innerHTML=`<h3>Well done!</h3><p>Your score: <strong>${score}</strong> · Best: <strong>${best}</strong></p><form method="dialog"><button class="btn">Close</button></form>`; document.body.appendChild(d); d.showModal(); d.addEventListener('close', ()=>d.remove()); go('home'); } else { renderQ(); $('#nextBtn').disabled=true; } });
+
+    /* ====== Match ====== */
+    function initMatch(){ const dr=$('#dragList'), dp=$('#dropList'); dr.innerHTML=''; dp.innerHTML=''; const shuffled=[...matches].sort(()=>Math.random()-0.5); shuffled.forEach((m,i)=>{ const chip=document.createElement('div'); chip.className='chip'; chip.textContent=m.term; chip.draggable=true; chip.id=`drag-${i}`; chip.setAttribute('data-term',m.term); chip.addEventListener('dragstart', e=>{ e.dataTransfer.setData('text/plain', chip.id); }); dr.appendChild(chip); }); const defs=[...matches].map(m=>m.def).sort(()=>Math.random()-0.5); defs.forEach(def=>{ const wrap=document.createElement('div'); wrap.className='drop'; wrap.setAttribute('data-def',def); wrap.textContent=def; wrap.addEventListener('dragover', e=>e.preventDefault()); wrap.addEventListener('drop', e=>{ e.preventDefault(); const id=e.dataTransfer.getData('text/plain'); const chip=document.getElementById(id); if(!chip) return; if(wrap.querySelector('.chip')) return; wrap.appendChild(chip); const term=chip.getAttribute('data-term'); const correct=matches.find(m=>m.term===term)?.def===wrap.getAttribute('data-def'); wrap.style.borderColor=correct?'#065f46':'#7f1d1d'; wrap.style.background=correct?'#04251f':'#220611'; const remaining=document.querySelectorAll('#dragList .chip').length; if(remaining===0){ const ok=[...document.querySelectorAll('#dropList .drop')].every(w=>w.style.borderColor==='rgb(6, 95, 70)'); const d=document.createElement('dialog'); d.innerHTML=`<h3>${ok?'Perfect match! ✨':'Round complete'}</h3><p>${ok?'All matches correct.':'Review mismatched pairs and try again.'}</p><form method="dialog"><button class="btn">Close</button></form>`; document.body.appendChild(d); d.showModal(); d.addEventListener('close', ()=>d.remove()); } }); dp.appendChild(wrap); }); $('#resetMatch').onclick=()=>initMatch(); }
+
+    /* ====== Case Lab ====== */
+    const sex=$('#sex'), hb=$('#hb'), hct=$('#hct'), mcv=$('#mcv'), mch=$('#mch'), rdw=$('#rdw');
+    const hbVal=$('#hbVal'), hctVal=$('#hctVal'), mcvVal=$('#mcvVal'), mchVal=$('#mchVal'), rdwVal=$('#rdwVal');
+    const bar=$('#bar'), summary=$('#summary'), log=$('#log');
+
+    function upd(){ hbVal.textContent=(+hb.value).toFixed(1); hctVal.textContent=hct.value; mcvVal.textContent=mcv.value; mchVal.textContent=(+mch.value).toFixed(1); rdwVal.textContent=(+rdw.value).toFixed(1); }
+
+    function classify(){
+      const s=sex.value;
+      const Hb=+hb.value, Hct=+hct.value, MCV=+mcv.value, MCH=+mch.value, RDW=+rdw.value;
+      const anemic = (s==='M'? Hb<13 : Hb<12);
+      let morph = 'Normocytic';
+      if(MCV<80) morph='Microcytic';
+      else if(MCV>100) morph='Macrocytic';
+      let chrom = (MCH<27? 'Hypochromic' : (MCH>34? 'Hyperchromic?' : 'Normochromic'));
+      let etio = [];
+      if(anemic){
+        if(morph==='Microcytic') etio.push('Iron deficiency anemia, Thalassemia');
+        if(morph==='Normocytic') etio.push('Acute blood loss, CKD/ACD, early IDA');
+        if(morph==='Macrocytic') etio.push('Vitamin B12 or folate deficiency (megaloblastic)');
+      } else { etio.push('No anemia by Hb threshold'); }
+      if(RDW>15) etio.push('↑RDW → anisocytosis (common in IDA)');
+      const score = Math.min(100, Math.max(0, ( (anemic?60:20) + (morph==='Normocytic'?20:10) + (RDW>15?10:5) )));
+      bar.style.width = score+'%';
+      const line = `${anemic? 'Anemia':''} ${morph} ${chrom} — ${etio.join('; ')}`;
+      summary.textContent=line;
+      const li=document.createElement('li'); li.textContent=`${s} Hb=${Hb.toFixed(1)}, HCT=${Hct}%, MCV=${MCV} fL, MCH=${MCH.toFixed(1)} pg, RDW=${RDW.toFixed(1)}% → ${line}`; log.prepend(li);
+    }
+
+    hb.addEventListener('input', ()=>{upd()});
+    hct.addEventListener('input', ()=>{upd()});
+    mcv.addEventListener('input', ()=>{upd()});
+    mch.addEventListener('input', ()=>{upd()});
+    rdw.addEventListener('input', ()=>{upd()});
+    sex.addEventListener('change', ()=>{upd()});
+    $('#suggest').addEventListener('click', ()=>{ classify(); });
+
+    // Presets: reproduce the three cases from slides
+    $('#preset1').addEventListener('click', ()=>{ sex.value='F'; hb.value=8.8; hct.value=29; mcv.value=74; mch.value=23.5; rdw.value=15.7; upd(); classify(); });
+    $('#preset2').addEventListener('click', ()=>{ sex.value='M'; hb.value=10.6; hct.value=39; mcv.value=88; mch.value=29; rdw.value=14; upd(); classify(); });
+    $('#preset3').addEventListener('click', ()=>{ sex.value='M'; hb.value=10.8; hct.value=40; mcv.value=101; mch.value=42; rdw.value=14.2; upd(); classify(); });
+
+    upd();
+  </script>
+</body>
+</html>
